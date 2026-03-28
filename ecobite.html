@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoBite – Food Impact Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Syne:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --green-deep: #0a3d1f;
+  --green-dark: #0f5c2e;
+  --green-mid: #1a8c45;
+  --green-bright: #2ec060;
+  --green-light: #7edd9f;
+  --green-pale: #c8f4d8;
+  --green-ghost: #edfbf2;
+  --cream: #fdfaf5;
+  --amber: #f5a623;
+  --red-warn: #e85d4a;
+  --blue-water: #3a9bd5;
+  --text-dark: #0d1f14;
+  --text-mid: #2d4a37;
+  --text-soft: #6a8a73;
+  --card-bg: #ffffff;
+  --border: #d4eddd;
+  --shadow: 0 4px 24px rgba(10,61,31,0.08);
+  --shadow-hover: 0 12px 40px rgba(10,61,31,0.16);
+  --radius: 20px;
+  --radius-sm: 12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text-dark);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 20% -10%,rgba(46,192,96,.12) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 90% 110%,rgba(10,61,31,.08) 0%,transparent 60%);pointer-events:none;z-index:0;}
+
+header{position:relative;z-index:10;padding:24px 40px;display:flex;align-items:center;justify-content:space-between;max-width:1180px;margin:0 auto;}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--green-mid),var(--green-bright));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 14px rgba(46,192,96,.4);}
+.logo-text{font-family:'Clash Display',sans-serif;font-size:24px;font-weight:700;color:var(--green-deep);letter-spacing:-.5px;}
+.logo-text span{color:var(--green-bright);}
+.tagline-pill{background:var(--green-ghost);border:1px solid var(--green-pale);color:var(--green-dark);font-size:12px;font-weight:500;padding:6px 14px;border-radius:100px;}
+
+.hero{position:relative;z-index:5;text-align:center;padding:16px 20px 40px;max-width:680px;margin:0 auto;}
+.hero h1{font-family:'Clash Display',sans-serif;font-size:clamp(32px,5.5vw,54px);font-weight:700;color:var(--green-deep);line-height:1.1;letter-spacing:-1.5px;margin-bottom:14px;}
+.hero h1 em{font-style:normal;color:var(--green-bright);}
+.hero p{font-size:16px;color:var(--text-soft);line-height:1.65;}
+
+.app-container{position:relative;z-index:5;max-width:1180px;margin:0 auto;padding:0 20px 80px;display:grid;grid-template-columns:1fr 1.35fr;gap:24px;align-items:start;}
+@media(max-width:860px){.app-container{grid-template-columns:1fr;}header{padding:18px 20px;}.tagline-pill{display:none;}}
+
+.card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);transition:box-shadow .3s;}
+.card:hover{box-shadow:var(--shadow-hover);}
+.card-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--green-mid);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.card-title::before{content:'';display:block;width:18px;height:3px;background:var(--green-bright);border-radius:2px;}
+
+.input-panel{display:flex;flex-direction:column;gap:18px;}
+
+/* SEARCH */
+.search-row{position:relative;margin-bottom:12px;}
+.search-input{width:100%;padding:11px 14px 11px 40px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text-dark);background:var(--green-ghost);outline:none;transition:border-color .2s,box-shadow .2s,background .2s;}
+.search-input:focus{border-color:var(--green-bright);background:#fff;box-shadow:0 0 0 3px rgba(46,192,96,.15);}
+.search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none;}
+
+/* TABS */
+.cat-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px;}
+.cat-tab{padding:5px 12px;border-radius:100px;border:1.5px solid var(--border);background:#fff;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;color:var(--text-soft);cursor:pointer;transition:all .18s;white-space:nowrap;}
+.cat-tab:hover{border-color:var(--green-light);color:var(--green-dark);}
+.cat-tab.active{background:var(--green-deep);border-color:var(--green-deep);color:#fff;}
+
+/* LEGEND */
+.legend-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-soft);}
+.legend-dot{width:7px;height:7px;border-radius:50%;}
+
+/* GRID */
+.food-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px;max-height:320px;overflow-y:auto;padding-right:2px;}
+.food-grid::-webkit-scrollbar{width:4px;}
+.food-grid::-webkit-scrollbar-track{background:var(--green-ghost);}
+.food-grid::-webkit-scrollbar-thumb{background:var(--green-light);border-radius:2px;}
+
+.food-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 5px;border-radius:10px;border:1.5px solid var(--border);background:#fff;cursor:pointer;transition:all .16s;user-select:none;position:relative;text-align:center;}
+.food-tile:hover{border-color:var(--green-light);transform:translateY(-2px);box-shadow:0 4px 12px rgba(10,61,31,.1);}
+.food-tile.selected{border-color:var(--green-bright);background:var(--green-ghost);box-shadow:0 0 0 2px rgba(46,192,96,.25);}
+.tile-emoji{font-size:24px;line-height:1;}
+.tile-name{font-size:9.5px;font-weight:500;color:var(--text-mid);line-height:1.2;margin-top:1px;}
+.tile-impact-dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;}
+.tile-impact-dot.high{background:var(--red-warn);}
+.tile-impact-dot.mid{background:var(--amber);}
+.tile-impact-dot.low{background:var(--green-bright);}
+.check-mark{position:absolute;top:3px;left:5px;font-size:9px;opacity:0;transition:opacity .15s;color:var(--green-mid);}
+.food-tile.selected .check-mark{opacity:1;}
+
+/* QTY */
+.qty-section{display:flex;flex-direction:column;gap:8px;}
+.qty-row-top{display:flex;align-items:center;justify-content:space-between;}
+.selected-count{font-size:12px;color:var(--green-mid);font-weight:600;}
+.qty-chips{display:flex;gap:5px;flex-wrap:wrap;}
+.qty-chip{padding:5px 11px;border-radius:100px;border:1.5px solid var(--border);background:#fff;font-size:11px;font-weight:500;color:var(--text-soft);cursor:pointer;transition:all .18s;}
+.qty-chip:hover{border-color:var(--green-light);color:var(--green-dark);}
+.qty-chip.active{background:var(--green-mid);border-color:var(--green-mid);color:#fff;}
+.custom-qty-row{display:flex;gap:8px;align-items:center;}
+.custom-qty-row input{width:84px;padding:8px 10px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text-dark);background:var(--green-ghost);outline:none;transition:border-color .2s;}
+.custom-qty-row input:focus{border-color:var(--green-bright);background:#fff;}
+.custom-qty-row span{font-size:12px;color:var(--text-soft);}
+
+.btn-add-selected{width:100%;padding:13px;background:linear-gradient(135deg,var(--green-mid),var(--green-bright));color:#fff;border:none;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:.4px;cursor:pointer;transition:transform .2s,box-shadow .2s;box-shadow:0 4px 16px rgba(26,140,69,.35);margin-top:14px;}
+.btn-add-selected:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(26,140,69,.45);}
+.btn-add-selected:active{transform:scale(.98);}
+.btn-add-selected:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+/* MEAL LIST */
+.meal-list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.meal-list-header .card-title{margin-bottom:0;}
+.meal-count-badge{background:var(--green-pale);color:var(--green-dark);font-size:11px;font-weight:700;padding:3px 9px;border-radius:100px;}
+.food-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto;padding-right:4px;}
+.food-list::-webkit-scrollbar{width:4px;}
+.food-list::-webkit-scrollbar-track{background:var(--green-ghost);}
+.food-list::-webkit-scrollbar-thumb{background:var(--green-light);border-radius:2px;}
+.food-item{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;background:var(--green-ghost);border:1px solid var(--green-pale);border-radius:9px;animation:slideIn .28s cubic-bezier(.34,1.56,.64,1);transition:transform .2s;}
+.food-item:hover{transform:translateX(3px);}
+@keyframes slideIn{from{opacity:0;transform:translateX(-16px) scale(.97);}to{opacity:1;transform:translateX(0) scale(1);}}
+.food-item-left{display:flex;align-items:center;gap:8px;}
+.food-emoji{font-size:17px;}
+.food-name{font-weight:500;font-size:12px;color:var(--text-dark);}
+.food-qty-label{font-size:10px;color:var(--text-soft);margin-top:1px;}
+.impact-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:100px;}
+.impact-high{background:#fde8e5;color:var(--red-warn);}
+.impact-mid{background:#fef3dc;color:#c07a00;}
+.impact-low{background:var(--green-pale);color:var(--green-dark);}
+.btn-remove{background:none;border:none;cursor:pointer;color:#ccc;font-size:16px;transition:color .2s,transform .2s;padding:2px;}
+.btn-remove:hover{color:var(--red-warn);transform:scale(1.2);}
+.empty-state{text-align:center;padding:32px 16px;color:var(--text-soft);}
+.empty-state .empty-icon{font-size:34px;margin-bottom:8px;}
+.empty-state p{font-size:12px;line-height:1.6;}
+
+.btn-calculate{width:100%;padding:14px;background:linear-gradient(135deg,var(--green-deep),var(--green-mid));color:#fff;border:none;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;letter-spacing:.5px;cursor:pointer;transition:transform .2s,box-shadow .2s;box-shadow:0 6px 20px rgba(10,61,31,.3);}
+.btn-calculate:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(10,61,31,.38);}
+.btn-calculate:active{transform:scale(.98);}
+.btn-calculate:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.btn-reset{width:100%;padding:10px;background:transparent;color:var(--text-soft);border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:border-color .2s,color .2s,background .2s;margin-top:6px;}
+.btn-reset:hover{border-color:var(--red-warn);color:var(--red-warn);background:#fde8e5;}
+
+/* RESULTS */
+.results-panel{display:flex;flex-direction:column;gap:18px;}
+.score-card{background:linear-gradient(135deg,var(--green-deep) 0%,var(--green-dark) 100%);border:none;color:#fff;position:relative;overflow:hidden;}
+.score-card::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,rgba(46,192,96,.2),transparent 70%);}
+.score-card .card-title{color:rgba(255,255,255,.6);}
+.score-card .card-title::before{background:rgba(255,255,255,.25);}
+.score-display{display:flex;align-items:center;gap:22px;margin-top:4px;}
+.score-ring-wrap{position:relative;flex-shrink:0;}
+.score-ring-wrap svg{transform:rotate(-90deg);}
+.score-number{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Clash Display',sans-serif;font-size:28px;font-weight:700;color:#fff;}
+.score-number small{font-size:10px;opacity:.6;font-family:'DM Sans',sans-serif;margin-top:-4px;}
+.score-info{flex:1;}
+.level-badge{display:inline-flex;align-items:center;gap:6px;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:7px;padding:5px 13px;border-radius:100px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);}
+.score-msg{font-size:12px;opacity:.75;line-height:1.6;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+@media(max-width:500px){.stats-grid{grid-template-columns:1fr;}}
+.stat-card{background:var(--green-ghost);border:1px solid var(--green-pale);border-radius:var(--radius-sm);padding:15px;transition:transform .2s,box-shadow .2s;}
+.stat-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(10,61,31,.1);}
+.stat-icon{font-size:22px;margin-bottom:6px;}
+.stat-label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-soft);margin-bottom:2px;}
+.stat-value{font-family:'Clash Display',sans-serif;font-size:23px;font-weight:700;color:var(--green-deep);line-height:1;}
+.stat-unit{font-size:10px;color:var(--text-soft);margin-top:2px;}
+.stat-bar-track{height:5px;background:var(--border);border-radius:3px;margin-top:9px;overflow:hidden;}
+.stat-bar-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.34,1.2,.64,1);width:0%;}
+.bar-co2{background:linear-gradient(90deg,var(--green-mid),var(--green-bright));}
+.bar-water{background:linear-gradient(90deg,#2980b9,var(--blue-water));}
+.chart-wrap{position:relative;height:200px;margin-top:8px;}
+.swap-list{display:flex;flex-direction:column;gap:8px;}
+.swap-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:linear-gradient(135deg,var(--green-ghost),#fff);border:1px solid var(--green-pale);border-left:3px solid var(--green-bright);border-radius:var(--radius-sm);transition:transform .2s;animation:slideIn .3s ease;}
+.swap-item:hover{transform:translateX(4px);}
+.swap-icon{font-size:17px;flex-shrink:0;margin-top:1px;}
+.swap-text{font-size:12px;color:var(--text-mid);line-height:1.6;}
+.swap-text strong{color:var(--green-dark);}
+.results-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:52px 20px;min-height:340px;gap:13px;}
+.placeholder-art{position:relative;width:88px;height:88px;}
+.placeholder-art .orbit{position:absolute;inset:0;border-radius:50%;border:2px dashed var(--green-pale);animation:spin 12s linear infinite;}
+.placeholder-art .center-dot{position:absolute;inset:16px;background:linear-gradient(135deg,var(--green-ghost),var(--green-pale));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:25px;}
+.placeholder-art .dot{position:absolute;width:7px;height:7px;background:var(--green-bright);border-radius:50%;top:-3px;left:calc(50% - 3px);}
+@keyframes spin{to{transform:rotate(360deg);}}
+.results-placeholder h3{font-family:'Syne',sans-serif;font-size:17px;color:var(--green-deep);}
+.results-placeholder p{font-size:13px;color:var(--text-soft);max-width:250px;line-height:1.7;}
+
+.loader-overlay{position:fixed;inset:0;background:rgba(253,250,245,.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:999;opacity:0;pointer-events:none;transition:opacity .3s;}
+.loader-overlay.active{opacity:1;pointer-events:all;}
+.loader-box{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:34px 42px;text-align:center;box-shadow:var(--shadow-hover);}
+.loader-spinner{width:42px;height:42px;border:3px solid var(--green-pale);border-top-color:var(--green-bright);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 13px;}
+.loader-box p{font-size:13px;color:var(--text-soft);}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--green-deep);color:#fff;padding:10px 20px;border-radius:100px;font-size:12px;font-weight:500;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:200;white-space:nowrap;box-shadow:0 8px 24px rgba(10,61,31,.3);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+footer{position:relative;z-index:5;text-align:center;padding:0 0 34px;color:var(--text-soft);font-size:11px;}
+footer span{color:var(--green-mid);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px);}to{opacity:1;transform:translateY(0);}}
+.animate-in{opacity:0;animation:fadeUp .6s ease forwards;}
+.delay-1{animation-delay:.1s;}
+.delay-2{animation-delay:.2s;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌿</div>
+    <div class="logo-text">Eco<span>Bite</span></div>
+  </div>
+  <div class="tagline-pill">🌍 Eat Smarter for the Planet</div>
+</header>
+
+<div class="hero animate-in">
+  <h1>What Did You <em>Eat Today?</em></h1>
+  <p>Select your ingredients, set the quantity, and discover the real environmental cost of your meal.</p>
+</div>
+
+<div class="app-container">
+
+  <!-- LEFT PANEL -->
+  <div class="input-panel animate-in delay-1">
+
+    <!-- Ingredient Picker -->
+    <div class="card">
+      <div class="card-title">Pick Ingredients</div>
+
+      <div class="search-row">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" type="text" id="searchInput" placeholder="Search 50+ ingredients…" oninput="renderGrid()">
+      </div>
+
+      <div class="cat-tabs" id="catTabs">
+        <button class="cat-tab active" onclick="setCategory(this,'all')">All</button>
+        <button class="cat-tab" onclick="setCategory(this,'meat')">🥩 Meat</button>
+        <button class="cat-tab" onclick="setCategory(this,'seafood')">🐟 Seafood</button>
+        <button class="cat-tab" onclick="setCategory(this,'dairy')">🥛 Dairy</button>
+        <button class="cat-tab" onclick="setCategory(this,'grains')">🌾 Grains</button>
+        <button class="cat-tab" onclick="setCategory(this,'produce')">🥦 Produce</button>
+        <button class="cat-tab" onclick="setCategory(this,'legumes')">🫘 Legumes</button>
+        <button class="cat-tab" onclick="setCategory(this,'drinks')">☕ Drinks</button>
+        <button class="cat-tab" onclick="setCategory(this,'other')">🍫 Other</button>
+      </div>
+
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red-warn)"></div>High impact</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Medium</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green-bright)"></div>Low impact</div>
+      </div>
+
+      <div class="food-grid" id="foodGrid"></div>
+    </div>
+
+    <!-- Qty & Add -->
+    <div class="card">
+      <div class="qty-section">
+        <div class="qty-row-top">
+          <div class="card-title" style="margin-bottom:0">Portion Size</div>
+          <div class="selected-count" id="selCount">0 selected</div>
+        </div>
+        <div class="qty-chips">
+          <button class="qty-chip" data-g="50"  onclick="setQty(this,50)">50g</button>
+          <button class="qty-chip active" data-g="100" onclick="setQty(this,100)">100g</button>
+          <button class="qty-chip" data-g="150" onclick="setQty(this,150)">150g</button>
+          <button class="qty-chip" data-g="200" onclick="setQty(this,200)">200g</button>
+          <button class="qty-chip" data-g="300" onclick="setQty(this,300)">300g</button>
+          <button class="qty-chip" data-g="500" onclick="setQty(this,500)">500g</button>
+        </div>
+        <div class="custom-qty-row">
+          <input type="number" id="customQty" value="100" min="1" max="5000" step="10" oninput="syncCustomQty()">
+          <span>grams (custom)</span>
+        </div>
+      </div>
+      <button class="btn-add-selected" id="btnAddSel" onclick="addSelected()" disabled>＋ Add to Meal</button>
+    </div>
+
+    <!-- Meal list -->
+    <div class="card">
+      <div class="meal-list-header">
+        <div class="card-title" style="margin-bottom:0">My Meal</div>
+        <div class="meal-count-badge" id="mealCountBadge">0 items</div>
+      </div>
+      <div class="food-list" id="foodList">
+        <div class="empty-state">
+          <div class="empty-icon">🍽️</div>
+          <p>No foods added yet.<br>Select ingredients above and tap <strong>Add to Meal</strong>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <button class="btn-calculate" id="calcBtn" onclick="calculate()" disabled>⚡ Calculate My Impact</button>
+      <button class="btn-reset" onclick="resetAll()">↺ Reset Everything</button>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="results-panel animate-in delay-2">
+
+    <div class="card" id="resultsPlaceholder">
+      <div class="results-placeholder">
+        <div class="placeholder-art">
+          <div class="orbit"><div class="dot"></div></div>
+          <div class="center-dot">🌱</div>
+        </div>
+        <h3>Your results appear here</h3>
+        <p>Pick ingredients, set a quantity, add to your meal, then hit Calculate.</p>
+      </div>
+    </div>
+
+    <div id="resultsContent" style="display:none;flex-direction:column;gap:18px;">
+
+      <div class="card score-card">
+        <div class="card-title">Eco Score</div>
+        <div class="score-display">
+          <div class="score-ring-wrap">
+            <svg width="94" height="94" viewBox="0 0 94 94">
+              <circle cx="47" cy="47" r="39" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="8"/>
+              <circle cx="47" cy="47" r="39" fill="none" stroke="url(#sg)" stroke-width="8"
+                stroke-linecap="round" stroke-dasharray="245" stroke-dashoffset="245" id="scoreArc"
+                style="transition:stroke-dashoffset 1.2s cubic-bezier(.34,1.2,.64,1)"/>
+              <defs>
+                <linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#7edd9f"/>
+                  <stop offset="100%" stop-color="#2ec060"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="score-number"><span id="scoreNum">0</span><small>/100</small></div>
+          </div>
+          <div class="score-info">
+            <div class="level-badge" id="levelBadge">🌱 —</div>
+            <div class="score-msg" id="scoreMsg"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">☁️</div>
+          <div class="stat-label">Carbon Footprint</div>
+          <div class="stat-value" id="co2Val">0</div>
+          <div class="stat-unit">kg CO₂ equivalent</div>
+          <div class="stat-bar-track"><div class="stat-bar-fill bar-co2" id="co2Bar"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💧</div>
+          <div class="stat-label">Water Usage</div>
+          <div class="stat-value" id="waterVal">0</div>
+          <div class="stat-unit">litres estimated</div>
+          <div class="stat-bar-track"><div class="stat-bar-fill bar-water" id="waterBar"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">CO₂ by Ingredient</div>
+        <div class="chart-wrap"><canvas id="impactChart"></canvas></div>
+      </div>
+
+      <div class="card" id="swapsCard" style="display:none">
+        <div class="card-title">🔄 Green Swap Suggestions</div>
+        <div class="swap-list" id="swapList"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer>Built with 💚 for a greener planet &nbsp;·&nbsp; <span>EcoBite</span> &nbsp;·&nbsp; Data based on published lifecycle assessments</footer>
+
+<div class="loader-overlay" id="loader">
+  <div class="loader-box">
+    <div class="loader-spinner"></div>
+    <p>Calculating your planet impact…</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ========================= DATA =========================
+const FOOD_DATA = {
+  // MEAT
+  beef:        {name:'Beef',         emoji:'🥩',cat:'meat',   co2:27.0, water:15400,impact:'high'},
+  lamb:        {name:'Lamb',         emoji:'🍖',cat:'meat',   co2:39.2, water:10400,impact:'high'},
+  pork:        {name:'Pork',         emoji:'🐷',cat:'meat',   co2:7.6,  water:6000, impact:'high'},
+  chicken:     {name:'Chicken',      emoji:'🍗',cat:'meat',   co2:6.9,  water:4300, impact:'mid'},
+  turkey:      {name:'Turkey',       emoji:'🦃',cat:'meat',   co2:5.4,  water:4200, impact:'mid'},
+  duck:        {name:'Duck',         emoji:'🦆',cat:'meat',   co2:6.5,  water:4800, impact:'mid'},
+  sausage:     {name:'Sausage',      emoji:'🌭',cat:'meat',   co2:9.5,  water:7000, impact:'high'},
+  bacon:       {name:'Bacon',        emoji:'🥓',cat:'meat',   co2:7.9,  water:5800, impact:'high'},
+  ham:         {name:'Ham',          emoji:'🍖',cat:'meat',   co2:7.3,  water:5500, impact:'high'},
+  veal:        {name:'Veal',         emoji:'🥩',cat:'meat',   co2:23.4, water:14000,impact:'high'},
+  // SEAFOOD
+  salmon:      {name:'Salmon',       emoji:'🍣',cat:'seafood',co2:11.9, water:2400, impact:'high'},
+  tuna:        {name:'Tuna',         emoji:'🐟',cat:'seafood',co2:6.1,  water:2400, impact:'mid'},
+  shrimp:      {name:'Shrimp',       emoji:'🍤',cat:'seafood',co2:11.8, water:3500, impact:'high'},
+  cod:         {name:'Cod',          emoji:'🐠',cat:'seafood',co2:2.9,  water:2100, impact:'mid'},
+  sardines:    {name:'Sardines',     emoji:'🐟',cat:'seafood',co2:1.7,  water:1800, impact:'low'},
+  mussels:     {name:'Mussels',      emoji:'🦪',cat:'seafood',co2:0.6,  water:780,  impact:'low'},
+  oysters:     {name:'Oysters',      emoji:'🦪',cat:'seafood',co2:0.7,  water:900,  impact:'low'},
+  crab:        {name:'Crab',         emoji:'🦀',cat:'seafood',co2:5.4,  water:2100, impact:'mid'},
+  prawns:      {name:'Prawns',       emoji:'🦐',cat:'seafood',co2:12.0, water:3600, impact:'high'},
+  tilapia:     {name:'Tilapia',      emoji:'🐡',cat:'seafood',co2:1.8,  water:2000, impact:'low'},
+  // DAIRY & EGGS
+  milk:        {name:'Milk',         emoji:'🥛',cat:'dairy',  co2:3.0,  water:1020, impact:'mid'},
+  cheese:      {name:'Cheese',       emoji:'🧀',cat:'dairy',  co2:13.5, water:5000, impact:'high'},
+  butter:      {name:'Butter',       emoji:'🧈',cat:'dairy',  co2:11.9, water:5553, impact:'high'},
+  yogurt:      {name:'Yogurt',       emoji:'🍶',cat:'dairy',  co2:2.2,  water:900,  impact:'mid'},
+  cream:       {name:'Cream',        emoji:'🥛',cat:'dairy',  co2:3.5,  water:1100, impact:'mid'},
+  eggs:        {name:'Eggs',         emoji:'🥚',cat:'dairy',  co2:4.8,  water:2400, impact:'mid'},
+  ice_cream:   {name:'Ice Cream',    emoji:'🍦',cat:'dairy',  co2:4.5,  water:2000, impact:'mid'},
+  // GRAINS & STARCHES
+  rice:        {name:'Rice',         emoji:'🍚',cat:'grains', co2:2.7,  water:1670, impact:'mid'},
+  bread:       {name:'Bread',        emoji:'🍞',cat:'grains', co2:1.3,  water:1608, impact:'low'},
+  pasta:       {name:'Pasta',        emoji:'🍝',cat:'grains', co2:1.4,  water:1849, impact:'low'},
+  oats:        {name:'Oats',         emoji:'🥣',cat:'grains', co2:1.6,  water:1788, impact:'low'},
+  potatoes:    {name:'Potatoes',     emoji:'🥔',cat:'grains', co2:0.3,  water:290,  impact:'low'},
+  corn:        {name:'Corn',         emoji:'🌽',cat:'grains', co2:0.9,  water:900,  impact:'low'},
+  quinoa:      {name:'Quinoa',       emoji:'🌾',cat:'grains', co2:1.3,  water:1620, impact:'low'},
+  sweet_potato:{name:'Sweet Potato', emoji:'🍠',cat:'grains', co2:0.5,  water:460,  impact:'low'},
+  tortilla:    {name:'Tortilla',     emoji:'🫓',cat:'grains', co2:1.2,  water:1400, impact:'low'},
+  // PRODUCE
+  tomatoes:    {name:'Tomatoes',     emoji:'🍅',cat:'produce',co2:2.1,  water:360,  impact:'mid'},
+  vegetables:  {name:'Mixed Veg',    emoji:'🥦',cat:'produce',co2:2.0,  water:320,  impact:'low'},
+  spinach:     {name:'Spinach',      emoji:'🥬',cat:'produce',co2:2.0,  water:270,  impact:'low'},
+  broccoli:    {name:'Broccoli',     emoji:'🥦',cat:'produce',co2:0.9,  water:285,  impact:'low'},
+  carrots:     {name:'Carrots',      emoji:'🥕',cat:'produce',co2:0.4,  water:195,  impact:'low'},
+  onions:      {name:'Onions',       emoji:'🧅',cat:'produce',co2:0.3,  water:272,  impact:'low'},
+  lettuce:     {name:'Lettuce',      emoji:'🥗',cat:'produce',co2:1.2,  water:240,  impact:'low'},
+  mushrooms:   {name:'Mushrooms',    emoji:'🍄',cat:'produce',co2:2.1,  water:280,  impact:'low'},
+  avocado:     {name:'Avocado',      emoji:'🥑',cat:'produce',co2:2.5,  water:1981, impact:'mid'},
+  asparagus:   {name:'Asparagus',    emoji:'🌿',cat:'produce',co2:3.5,  water:1000, impact:'mid'},
+  apples:      {name:'Apples',       emoji:'🍎',cat:'produce',co2:0.4,  water:822,  impact:'low'},
+  bananas:     {name:'Bananas',      emoji:'🍌',cat:'produce',co2:0.9,  water:790,  impact:'low'},
+  oranges:     {name:'Oranges',      emoji:'🍊',cat:'produce',co2:0.5,  water:560,  impact:'low'},
+  strawberries:{name:'Strawberries', emoji:'🍓',cat:'produce',co2:0.7,  water:270,  impact:'low'},
+  garlic:      {name:'Garlic',       emoji:'🧄',cat:'produce',co2:0.4,  water:380,  impact:'low'},
+  peppers:     {name:'Peppers',      emoji:'🫑',cat:'produce',co2:1.0,  water:290,  impact:'low'},
+  cucumber:    {name:'Cucumber',     emoji:'🥒',cat:'produce',co2:1.7,  water:240,  impact:'low'},
+  grapes:      {name:'Grapes',       emoji:'🍇',cat:'produce',co2:1.1,  water:600,  impact:'low'},
+  // LEGUMES
+  beans:       {name:'Beans',        emoji:'🫘',cat:'legumes',co2:1.0,  water:900,  impact:'low'},
+  lentils:     {name:'Lentils',      emoji:'🫘',cat:'legumes',co2:0.9,  water:1250, impact:'low'},
+  chickpeas:   {name:'Chickpeas',    emoji:'🫛',cat:'legumes',co2:0.8,  water:1800, impact:'low'},
+  tofu:        {name:'Tofu',         emoji:'🟡',cat:'legumes',co2:2.0,  water:302,  impact:'low'},
+  soybeans:    {name:'Soybeans',     emoji:'🫘',cat:'legumes',co2:1.0,  water:2000, impact:'low'},
+  peas:        {name:'Peas',         emoji:'🟢',cat:'legumes',co2:0.9,  water:600,  impact:'low'},
+  peanuts:     {name:'Peanuts',      emoji:'🥜',cat:'legumes',co2:2.5,  water:2500, impact:'mid'},
+  edamame:     {name:'Edamame',      emoji:'🫛',cat:'legumes',co2:1.1,  water:800,  impact:'low'},
+  // DRINKS
+  coffee:      {name:'Coffee',       emoji:'☕',cat:'drinks', co2:17.0, water:140000,impact:'high'},
+  tea:         {name:'Tea',          emoji:'🍵',cat:'drinks', co2:0.4,  water:108,  impact:'low'},
+  orange_juice:{name:'Orange Juice', emoji:'🍊',cat:'drinks', co2:1.1,  water:1020, impact:'low'},
+  beer:        {name:'Beer',         emoji:'🍺',cat:'drinks', co2:2.2,  water:298,  impact:'mid'},
+  wine:        {name:'Wine',         emoji:'🍷',cat:'drinks', co2:1.8,  water:870,  impact:'low'},
+  oat_milk:    {name:'Oat Milk',     emoji:'🌾',cat:'drinks', co2:0.9,  water:48,   impact:'low'},
+  almond_milk: {name:'Almond Milk',  emoji:'🥛',cat:'drinks', co2:0.7,  water:371,  impact:'low'},
+  soy_milk:    {name:'Soy Milk',     emoji:'🥛',cat:'drinks', co2:0.9,  water:280,  impact:'low'},
+  sparkling:   {name:'Sparkling Water',emoji:'💧',cat:'drinks',co2:0.1, water:2,    impact:'low'},
+  // OTHER
+  chocolate:   {name:'Chocolate',    emoji:'🍫',cat:'other',  co2:19.0, water:17196,impact:'high'},
+  olive_oil:   {name:'Olive Oil',    emoji:'🫒',cat:'other',  co2:6.0,  water:14726,impact:'high'},
+  sugar:       {name:'Sugar',        emoji:'🍬',cat:'other',  co2:1.7,  water:1782, impact:'low'},
+  nuts:        {name:'Mixed Nuts',   emoji:'🥜',cat:'other',  co2:2.5,  water:3900, impact:'mid'},
+  honey:       {name:'Honey',        emoji:'🍯',cat:'other',  co2:1.7,  water:7200, impact:'mid'},
+  crisps:      {name:'Crisps/Chips', emoji:'🍟',cat:'other',  co2:2.5,  water:1550, impact:'mid'},
+  pizza:       {name:'Pizza Dough',  emoji:'🍕',cat:'other',  co2:1.1,  water:1400, impact:'low'},
+  dark_choc:   {name:'Dark Choc',    emoji:'🍫',cat:'other',  co2:14.5, water:12000,impact:'high'},
+};
+
+const SWAPS = {
+  beef:       {from:'Beef',        to:'Beans',       reduction:96,emoji:'🫘',reason:'nearly eliminate emissions'},
+  lamb:       {from:'Lamb',        to:'Lentils',     reduction:98,emoji:'🫘',reason:'cut footprint dramatically'},
+  pork:       {from:'Pork',        to:'Chicken',     reduction:9, emoji:'🍗',reason:'reduce emissions noticeably'},
+  veal:       {from:'Veal',        to:'Tofu',        reduction:91,emoji:'🟡',reason:'slash emissions massively'},
+  sausage:    {from:'Sausage',     to:'Tofu',        reduction:79,emoji:'🟡',reason:'slash your footprint'},
+  bacon:      {from:'Bacon',       to:'Tofu',        reduction:75,emoji:'🟡',reason:'reduce emissions significantly'},
+  ham:        {from:'Ham',         to:'Chickpeas',   reduction:87,emoji:'🫛',reason:'massively cut carbon'},
+  cheese:     {from:'Cheese',      to:'Vegetables',  reduction:85,emoji:'🥦',reason:'dramatically cut footprint'},
+  butter:     {from:'Butter',      to:'Oat Milk',    reduction:92,emoji:'🌾',reason:'cut dairy footprint sharply'},
+  salmon:     {from:'Salmon',      to:'Sardines',    reduction:86,emoji:'🐟',reason:'keep omega-3s, cut carbon'},
+  shrimp:     {from:'Shrimp',      to:'Mussels',     reduction:95,emoji:'🦪',reason:'make seafood near carbon-free'},
+  prawns:     {from:'Prawns',      to:'Tilapia',     reduction:85,emoji:'🐡',reason:'reduce seafood emissions'},
+  chicken:    {from:'Chicken',     to:'Beans',       reduction:86,emoji:'🫘',reason:'slash emissions'},
+  milk:       {from:'Milk',        to:'Oat Milk',    reduction:70,emoji:'🌾',reason:'reduce water & carbon'},
+  eggs:       {from:'Eggs',        to:'Vegetables',  reduction:58,emoji:'🥦',reason:'lower your footprint'},
+  ice_cream:  {from:'Ice Cream',   to:'Fruit',       reduction:94,emoji:'🍓',reason:'satisfy your sweet tooth greenly'},
+  rice:       {from:'Rice',        to:'Potatoes',    reduction:89,emoji:'🥔',reason:'cut emissions 9×'},
+  coffee:     {from:'Coffee',      to:'Tea',         reduction:98,emoji:'🍵',reason:'dramatically reduce water use'},
+  beer:       {from:'Beer',        to:'Sparkling Water',reduction:96,emoji:'💧',reason:'go nearly carbon-free'},
+  chocolate:  {from:'Chocolate',   to:'Fruit',       reduction:96,emoji:'🍓',reason:'satisfy sweet tooth greenly'},
+  dark_choc:  {from:'Dark Choc',   to:'Dates',       reduction:90,emoji:'🌴',reason:'find a natural sweet alternative'},
+  olive_oil:  {from:'Olive Oil',   to:'Sunflower Oil',reduction:55,emoji:'🌻',reason:'reduce water-intensive oil use'},
+  avocado:    {from:'Avocado',     to:'Spinach',     reduction:88,emoji:'🥬',reason:'cut water usage significantly'},
+  peanuts:    {from:'Peanuts',     to:'Lentils',     reduction:72,emoji:'🫘',reason:'reduce legume footprint'},
+  nuts:       {from:'Mixed Nuts',  to:'Seeds',       reduction:60,emoji:'🌱',reason:'find a lighter alternative'},
+  tuna:       {from:'Tuna',        to:'Sardines',    reduction:72,emoji:'🐟',reason:'choose smaller, greener fish'},
+  asparagus:  {from:'Asparagus',   to:'Broccoli',    reduction:74,emoji:'🥦',reason:'choose a lower-footprint veggie'},
+  tomatoes:   {from:'Tomatoes',    to:'Carrots',     reduction:81,emoji:'🥕',reason:'go for a lower-water vegetable'},
+  honey:      {from:'Honey',       to:'Sugar',       reduction:0, emoji:'🍬',reason:'reduce water footprint'},
+  crisps:     {from:'Crisps',      to:'Carrots',     reduction:84,emoji:'🥕',reason:'snack smarter'},
+  yogurt:     {from:'Yogurt',      to:'Oat Milk',    reduction:70,emoji:'🌾',reason:'swap dairy for plant-based'},
+};
+
+// ========================= STATE =========================
+let selectedKeys = new Set();
+let mealItems    = [];
+let currentQty   = 100;
+let currentCat   = 'all';
+let chartInst    = null;
+
+// ========================= INIT =========================
+renderGrid();
+
+// ========================= GRID =========================
+function renderGrid() {
+  const grid   = document.getElementById('foodGrid');
+  const search = document.getElementById('searchInput').value.toLowerCase().trim();
+  const keys   = Object.keys(FOOD_DATA).filter(k => {
+    const f = FOOD_DATA[k];
+    const matchCat    = currentCat === 'all' || f.cat === currentCat;
+    const matchSearch = !search || f.name.toLowerCase().includes(search) || k.replace(/_/g,' ').includes(search);
+    return matchCat && matchSearch;
+  });
+
+  if (!keys.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:28px;color:var(--text-soft);font-size:13px;">No ingredients found 🔍</div>`;
+    return;
+  }
+
+  grid.innerHTML = keys.map(k => {
+    const f   = FOOD_DATA[k];
+    const sel = selectedKeys.has(k) ? 'selected' : '';
+    return `<div class="food-tile ${sel}" id="tile-${k}" onclick="toggleTile('${k}')" title="${f.name} — ${f.impact} impact">
+      <div class="tile-impact-dot ${f.impact}"></div>
+      <span class="check-mark">✓</span>
+      <div class="tile-emoji">${f.emoji}</div>
+      <div class="tile-name">${f.name}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleTile(key) {
+  selectedKeys.has(key) ? selectedKeys.delete(key) : selectedKeys.add(key);
+  const tile = document.getElementById('tile-' + key);
+  if (tile) tile.classList.toggle('selected', selectedKeys.has(key));
+  updateSelCount();
+}
+
+function updateSelCount() {
+  const n = selectedKeys.size;
+  document.getElementById('selCount').textContent = n + (n === 1 ? ' selected' : ' selected');
+  const btn = document.getElementById('btnAddSel');
+  btn.disabled = n === 0;
+  btn.textContent = n > 0 ? `＋ Add ${n} Ingredient${n > 1 ? 's' : ''} to Meal` : '＋ Add to Meal';
+}
+
+function setCategory(btn, cat) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+// ========================= QTY =========================
+function setQty(btn, g) {
+  currentQty = g;
+  document.querySelectorAll('.qty-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('customQty').value = g;
+}
+
+function syncCustomQty() {
+  const v = parseInt(document.getElementById('customQty').value) || 100;
+  currentQty = Math.max(1, v);
+  document.querySelectorAll('.qty-chip').forEach(b =>
+    b.classList.toggle('active', parseInt(b.dataset.g) === currentQty));
+}
+
+// ========================= ADD =========================
+function addSelected() {
+  if (!selectedKeys.size) return;
+  const qty = currentQty;
+  const added = [];
+
+  selectedKeys.forEach(key => {
+    const food   = FOOD_DATA[key];
+    const factor = qty / 1000;
+    mealItems.push({key, name:food.name, emoji:food.emoji, qty,
+      co2:food.co2*factor, water:food.water*factor, impact:food.impact});
+    added.push(food.emoji + ' ' + food.name);
+  });
+
+  selectedKeys.clear();
+  renderGrid();
+  updateSelCount();
+  renderFoodList();
+  document.getElementById('calcBtn').disabled = false;
+
+  const msg = added.length === 1
+    ? `${added[0]} (${qty}g) added!`
+    : `${added.length} ingredients added (${qty}g each)!`;
+  showToast(msg);
+}
+
+// ========================= MEAL LIST =========================
+function renderFoodList() {
+  const list = document.getElementById('foodList');
+  document.getElementById('mealCountBadge').textContent =
+    mealItems.length + ' item' + (mealItems.length !== 1 ? 's' : '');
+
+  if (!mealItems.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🍽️</div><p>No foods added yet.<br>Select ingredients above and tap <strong>Add to Meal</strong>.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = mealItems.map((item, i) => `
+    <div class="food-item">
+      <div class="food-item-left">
+        <span class="food-emoji">${item.emoji}</span>
+        <div>
+          <div class="food-name">${item.name}</div>
+          <div class="food-qty-label">${item.qty}g &nbsp;·&nbsp; ${item.co2.toFixed(3)} kg CO₂</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <span class="impact-badge impact-${item.impact}">${item.impact.toUpperCase()}</span>
+        <button class="btn-remove" onclick="removeItem(${i})" title="Remove">×</button>
+      </div>
+    </div>`).join('');
+}
+
+function removeItem(i) {
+  mealItems.splice(i, 1);
+  renderFoodList();
+  if (!mealItems.length) document.getElementById('calcBtn').disabled = true;
+  showToast('Item removed');
+}
+
+// ========================= CALCULATE =========================
+function calculate() {
+  if (!mealItems.length) return;
+  document.getElementById('loader').classList.add('active');
+  setTimeout(() => {
+    document.getElementById('loader').classList.remove('active');
+    runCalc();
+  }, 850);
+}
+
+function runCalc() {
+  const totalCO2   = mealItems.reduce((s, i) => s + i.co2,   0);
+  const totalWater = mealItems.reduce((s, i) => s + i.water, 0);
+  const totalQty   = mealItems.reduce((s, i) => s + i.qty,   0);
+  const avgCO2per100 = (totalCO2 / totalQty) * 100;
+  const score = Math.round(Math.min(100, Math.max(0, 100 - (avgCO2per100 / 5) * 100)));
+
+  let level, emoji, msg;
+  if (score >= 80) {
+    level='Eco Hero';      emoji='🌱';
+    msg='Amazing! Your meal choices are incredibly planet-friendly. You\'re leading by example! 🎉';
+  } else if (score >= 50) {
+    level='Planet Helper'; emoji='🌍';
+    msg='Great job! Your meal is reasonably sustainable. A few swaps could push you into Eco Hero territory.';
+  } else {
+    level='Earth Beginner';emoji='⚠️';
+    msg='Your meal has a high environmental cost. Check the green swaps below to make a real difference!';
+  }
+
+  document.getElementById('resultsPlaceholder').style.display = 'none';
+  const rc = document.getElementById('resultsContent');
+  rc.style.display = 'flex'; rc.style.flexDirection = 'column';
+
+  setTimeout(() => {
+    document.getElementById('scoreArc').style.strokeDashoffset = 245 - (score/100)*245;
+  }, 80);
+
+  animNum('scoreNum', 0, score, 1200, 0);
+  document.getElementById('levelBadge').textContent = `${emoji} ${level}`;
+  document.getElementById('scoreMsg').textContent = msg;
+  animNum('co2Val', 0, totalCO2, 1200, 3);
+  animNum('waterVal', 0, Math.round(totalWater), 1200, 0);
+
+  setTimeout(() => {
+    document.getElementById('co2Bar').style.width   = Math.min(100,(totalCO2/30)*100)+'%';
+    document.getElementById('waterBar').style.width = Math.min(100,(totalWater/20000)*100)+'%';
+  }, 200);
+
+  buildChart();
+  buildSwaps();
+}
+
+function animNum(id, from, to, dur, dec) {
+  const el = document.getElementById(id);
+  const t0 = performance.now();
+  const tick = now => {
+    const p = Math.min((now - t0) / dur, 1);
+    el.textContent = (from + (to - from) * (1 - Math.pow(1 - p, 3))).toFixed(dec);
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// ========================= CHART =========================
+function buildChart() {
+  if (chartInst) chartInst.destroy();
+
+  const grouped = {};
+  mealItems.forEach(item => {
+    const lbl = item.emoji + ' ' + item.name;
+    grouped[lbl] = {co2: (grouped[lbl]?.co2||0) + item.co2, impact: item.impact};
+  });
+  const labels  = Object.keys(grouped);
+  const data    = labels.map(l => parseFloat(grouped[l].co2.toFixed(3)));
+  const impacts = labels.map(l => grouped[l].impact);
+
+  chartInst = new Chart(document.getElementById('impactChart').getContext('2d'), {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        label:'kg CO₂',
+        data,
+        backgroundColor: impacts.map(i => i==='high'?'rgba(232,93,74,.72)':i==='mid'?'rgba(245,166,35,.72)':'rgba(46,192,96,.72)'),
+        borderColor:      impacts.map(i => i==='high'?'#e85d4a':i==='mid'?'#f5a623':'#2ec060'),
+        borderWidth:1.5, borderRadius:7, borderSkipped:false,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:900,easing:'easeOutQuart'},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#0a3d1f',
+          titleFont:{family:'Syne',size:12},
+          bodyFont:{family:'DM Sans',size:11},
+          padding:10, cornerRadius:9,
+          callbacks:{label:c=>` ${c.raw} kg CO₂`}
+        }
+      },
+      scales:{
+        x:{grid:{display:false}, ticks:{font:{family:'DM Sans',size:10},color:'#6a8a73',maxRotation:40,minRotation:20}},
+        y:{grid:{color:'rgba(212,237,221,.5)'}, ticks:{font:{family:'DM Sans',size:10},color:'#6a8a73',callback:v=>v+'kg'}}
+      }
+    }
+  });
+}
+
+// ========================= SWAPS =========================
+function buildSwaps() {
+  const swapCard = document.getElementById('swapsCard');
+  const swapList = document.getElementById('swapList');
+  const seen     = new Set();
+  const items    = [];
+
+  mealItems.forEach(item => {
+    if (!seen.has(item.key) && SWAPS[item.key] && (item.impact==='high'||item.impact==='mid')) {
+      seen.add(item.key);
+      items.push(SWAPS[item.key]);
+    }
+  });
+
+  if (!items.length) { swapCard.style.display='none'; return; }
+  swapCard.style.display = 'block';
+  swapList.innerHTML = items.map(s => `
+    <div class="swap-item">
+      <span class="swap-icon">${s.emoji}</span>
+      <div class="swap-text">
+        Swapping <strong>${s.from}</strong> → <strong>${s.to}</strong> could ${s.reason}${s.reduction>0?`, cutting emissions by up to <strong>${s.reduction}%</strong>`:''}.
+      </div>
+    </div>`).join('');
+}
+
+// ========================= RESET =========================
+function resetAll() {
+  mealItems = []; selectedKeys.clear();
+  if (chartInst) { chartInst.destroy(); chartInst = null; }
+  renderFoodList(); renderGrid(); updateSelCount();
+  document.getElementById('calcBtn').disabled = true;
+  document.getElementById('resultsPlaceholder').style.display = 'block';
+  document.getElementById('resultsContent').style.display = 'none';
+  document.getElementById('scoreArc').style.strokeDashoffset = '245';
+  document.getElementById('co2Bar').style.width = '0%';
+  document.getElementById('waterBar').style.width = '0%';
+  showToast('Meal reset! Start fresh 🌱');
+}
+
+// ========================= TOAST =========================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 2600);
+}
+</script>
+</body>
+</html>
